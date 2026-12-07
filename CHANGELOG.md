@@ -4,6 +4,27 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] - 2026-11-29
+
+### Changed
+
+- The exposed-port warning waits until a port has stayed open to the network
+  for a while (60 s by default) before it notifies. Tools such as test
+  runners and language servers bind `0.0.0.0` on a random port for a few
+  seconds, so on one machine Node alone raised 91 "Port … is open to the
+  network" notifications in a few minutes. A port that closes before the
+  wait never warns, and one that opens again waits again.
+
+### Added
+
+- Setting **Warn once open for (s)** (`portWatchHold`, 0–3600, default 60)
+  under Ports. 0 warns as soon as a port is seen, as before.
+
+### Fixed
+
+- The **Warn about exposed dev servers** description said the background
+  check runs once a minute; it runs every 20 s.
+
 ## [1.0.1] - 2026-10-23
 
 ### Fixed

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "omnisystem-center",
   "name": "OmniSystem Center",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "author": "Charles Gameti",
   "license": "MIT",
   "description": "Your machine in one bar widget, replacing Omarchy's Power widget: battery, charge limit (kernel, Apple, UPower, Acer) and its care, low and critical warnings with a sleep-readiness check, power profiles, keep awake and a sleep timer; an energy meter with cost, a monthly budget and CSV export; every sensor and GPU; processes with GPU use, signals and trees; listening ports by project with dev-server rules; an Omarchy plugin manager with the marketplace, pinned installs, update previews, bar layout and widget settings; gadget batteries; and lock to shutdown.",
@@ -88,6 +88,7 @@
       "highWattThreshold": 0,
       "barPorts": true,
       "portWatch": true,
+      "portWatchHold": 60,
       "processesTab": true,
       "portsTab": true,
       "pluginsTab": true,
@@ -310,7 +311,17 @@
         "type": "boolean",
         "label": "Warn about exposed dev servers",
         "defaultValue": true,
-        "description": "A notification when a dev server of yours becomes reachable from the network (checked once a minute)."
+        "description": "A notification when a dev server of yours stays reachable from the network (checked every 20 s)."
+      },
+      {
+        "key": "portWatchHold",
+        "type": "integer",
+        "label": "Warn once open for (s)",
+        "min": 0,
+        "max": 3600,
+        "step": 10,
+        "defaultValue": 60,
+        "description": "How long a port must stay open to the network before the warning. Tools that open one for a few seconds never warn. 0 warns at once."
       },
       {
         "key": "pluginsTab",

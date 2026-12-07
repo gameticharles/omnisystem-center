@@ -68,6 +68,7 @@ Item {
   property bool portsTab: true
   property bool pluginsTab: true
   property bool portWatch: true
+  property int portWatchHold: 60
   property bool barPorts: true
   property int highWattThreshold: 0
   property bool showPercent: true
@@ -106,6 +107,7 @@ Item {
     portsTab = get("portsTab", true) !== false
     pluginsTab = get("pluginsTab", true) !== false
     portWatch = get("portWatch", true) !== false
+    portWatchHold = num("portWatchHold", 60, 0, 3600)
     barPorts = get("barPorts", true) !== false
     highWattThreshold = num("highWattThreshold", 0, 0, 5000)
     barGpu = Model.barGpuSetting(get("barGpu", "discrete"))
@@ -1544,9 +1546,10 @@ Item {
 
   // ------------------------------------------------------------------ ports
 
-  // Scanned every 3 s while the Ports tab is open. With `portWatch` on, once a
-  // minute in the background too, to tell you when a dev server of yours
-  // becomes reachable from the network (bound to 0.0.0.0 or a LAN address).
+  // Scanned every 3 s while the Ports tab is open. With `portWatch` on, every
+  // 20 s in the background too, to tell you when a dev server of yours has
+  // been reachable from the network (bound to 0.0.0.0 or a LAN address) for
+  // `portWatchHold` seconds; one that closes sooner never warns.
   // The scan as it came, and with your dev rules on top (Settings, or the
   // dev button on a port row).
   property var portRaw: null
@@ -1589,16 +1592,15 @@ Item {
       var r = listeners[i]
       if (r.dev && r.mine && Model.portExposed(r)) now[r.port + "/" + r.proto] = r
     }
-    if (exposedSeeded && portWatch) {
-      for (var key in now) {
-        if (exposedKeys[key]) continue
-        var p = now[key]
-        notify("Port " + p.port + " is open to the network", (p.stack || p.name) + (p.project ? " in " + p.project : "")
-               + " listens on " + p.addresses.join(", ") + ": other machines on this network can reach it.", "normal", "network-wired")
-      }
-    }
-    exposedKeys = now
+    var step = Model.exposureStep(exposedKeys, Object.keys(now), Date.now(), portWatchHold * 1000,
+                                  !exposedSeeded || !portWatch)
+    exposedKeys = step.seen
     exposedSeeded = true
+    for (var w = 0; w < step.warn.length; w++) {
+      var p = now[step.warn[w]]
+      notify("Port " + p.port + " is open to the network", (p.stack || p.name) + (p.project ? " in " + p.project : "")
+             + " listens on " + p.addresses.join(", ") + ": other machines on this network can reach it.", "normal", "network-wired")
+    }
   }
 
   Timer {

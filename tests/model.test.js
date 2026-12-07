@@ -755,6 +755,24 @@ test("dev rules", () => {
   assert.deepStrictEqual(M.toggleDevProgram({ dev: "a, b", notDev: "" }, "a", false), { devPrograms: "b", notDevPrograms: "a" })
 })
 
+test("an exposed port warns only once it has stayed open", () => {
+  let s = M.exposureStep({}, ["3100/tcp"], 0, 60000, true)
+  assert.deepStrictEqual(s.warn, [], "already open on the first scan: no warning")
+  s = M.exposureStep(s.seen, ["3100/tcp", "45929/tcp"], 20000, 60000, false)
+  assert.deepStrictEqual(s.warn, [], "new port: waits")
+  s = M.exposureStep(s.seen, ["3100/tcp"], 40000, 60000, false)
+  assert.ok(!s.seen["45929/tcp"], "closed before the hold: forgotten")
+  s = M.exposureStep(s.seen, ["3100/tcp", "45929/tcp"], 60000, 60000, false)
+  s = M.exposureStep(s.seen, ["3100/tcp", "45929/tcp"], 100000, 60000, false)
+  assert.deepStrictEqual(s.warn, [], "reopened: its wait starts over")
+  s = M.exposureStep(s.seen, ["3100/tcp", "45929/tcp"], 120000, 60000, false)
+  assert.deepStrictEqual(s.warn, ["45929/tcp"], "open for the whole hold: warns")
+  s = M.exposureStep(s.seen, ["3100/tcp", "45929/tcp"], 140000, 60000, false)
+  assert.deepStrictEqual(s.warn, [], "warns once")
+  assert.deepStrictEqual(M.exposureStep({}, ["8000/tcp"], 5, 0, false).warn, ["8000/tcp"], "hold 0: at once")
+  assert.deepStrictEqual(M.exposureStep({}, ["8000/tcp"], 5, 0, true).warn, [], "watch off: never")
+})
+
 test("gpu memory text", () => {
   assert.strictEqual(M.gpuMemoryText({ total: 6442450944, used: 361037824, shared: false, driver: "610.57.04" }), "6 GB VRAM · 344 MB used · driver 610.57.04")
   assert.strictEqual(M.gpuMemoryText({ total: 0, used: null, shared: true, maxMHz: 1450 }), "Shares system memory · up to 1.45 GHz")
